@@ -47,17 +47,27 @@ async function listAllDocuments<T extends Models.Document>(
 }
 
 export async function getPublicCatalogProducts() {
-  const [products, drops] = await Promise.all([
-    listAllDocuments<CatalogProductDocument>(Config.productsCollectionId),
-    listAllDocuments<Models.Document & DropRecord>(Config.dropsCollectionId),
-  ]);
-
-  return filterProductsByLiveDrops(products, drops);
+  try {
+    const [products, drops] = await Promise.all([
+      listAllDocuments<CatalogProductDocument>(Config.productsCollectionId),
+      listAllDocuments<Models.Document & DropRecord>(Config.dropsCollectionId),
+    ]);
+    return filterProductsByLiveDrops(products, drops);
+  } catch (error) {
+    console.error("Public catalog lookup failed; returning an empty catalog.", error);
+    return [];
+  }
 }
 
 export const getServerCategories = unstable_cache(
-  () =>
-    listAllDocuments<CatalogCategoryDocument>(Config.categoriesCollectionId),
+  async () => {
+    try {
+      return await listAllDocuments<CatalogCategoryDocument>(Config.categoriesCollectionId);
+    } catch (error) {
+      console.error("Category lookup failed; returning no categories.", error);
+      return [];
+    }
+  },
   ["server-catalog-categories"],
   { revalidate: 15 * 60, tags: ["storefront-catalog"] },
 );

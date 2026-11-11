@@ -7,15 +7,13 @@ import ProductDetailClient from "./ProductDetailClient";
 import { getCachedStorefrontProducts } from "@/lib/cachedCatalog";
 
 export const revalidate = 900;
+// Product data is live Appwrite content; don't make production builds depend
+// on a successful catalog request.
+export const dynamic = "force-dynamic";
 
 type Props = {
   params: Promise<{ id: string }>;
 };
-
-export async function generateStaticParams() {
-  const products = await getCachedStorefrontProducts();
-  return products.map((product) => ({ id: product.$id }));
-}
 
 const loadProduct = cache(async (id: string) => {
   const products = await getCachedStorefrontProducts();

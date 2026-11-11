@@ -9,20 +9,15 @@ import { cleanSeoDescription, toCategorySlug } from "@/lib/seo";
 import CategoryClient from "./CategoryClient";
 
 export const revalidate = 900;
+// Categories depend on Appwrite. Render them at request time so a temporary
+// backend outage never prevents the application itself from deploying.
+export const dynamic = "force-dynamic";
 
 type Props = {
   params: Promise<{
     name: string;
   }>;
 };
-
-export async function generateStaticParams() {
-  const categories = await getServerCategories();
-  return categories
-    .map((category) => String(category.name || "").trim())
-    .filter(Boolean)
-    .map((name) => ({ name: toCategorySlug(name) }));
-}
 
 const resolveCategory = cache(async (routeName: string) => {
   const decodedName = decodeURIComponent(routeName).trim();
