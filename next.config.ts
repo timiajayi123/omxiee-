@@ -1,5 +1,19 @@
 import type { NextConfig } from "next";
 
+const adminSecurityHeaders = [
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'X-Frame-Options', value: 'DENY' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
+];
+const adminHeaderRules = [
+  { source: '/api/admin/:path*', headers: [{ key: 'Cache-Control', value: 'private, no-store' }] },
+  { source: '/api/platform-admin/:path*', headers: [{ key: 'Cache-Control', value: 'private, no-store' }] },
+  { source: '/platform-admin/:path*', headers: [{ key: 'Content-Security-Policy', value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'" }, { key: 'Cache-Control', value: 'private, no-store' }] },
+  { source: '/:path*', headers: adminSecurityHeaders },
+  { source: '/admin/:path*', headers: [{ key: 'Content-Security-Policy', value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'" }, { key: 'Cache-Control', value: 'private, no-store' }] },
+];
+
 const nextConfig: NextConfig = {
   eslint: {
     // Warning: This allows production builds to successfully complete even if
@@ -69,7 +83,7 @@ const nextConfig: NextConfig = {
     ];
   },
   async headers() {
-    return [
+    return [...adminHeaderRules,
       {
         source: "/.well-known/apple-developer-merchantid-domain-association",
         headers: [{ key: "Content-Type", value: "application/text" }],

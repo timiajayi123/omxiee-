@@ -1,15 +1,11 @@
+import { isSafeAdminMutation } from '@/lib/adminRequestSecurity';
 import { createHmac, timingSafeEqual } from "crypto";
 
 export const ADMIN_SESSION_COOKIE = "storefront_admin_session";
 export const ADMIN_SESSION_SECONDS = 12 * 60 * 60;
 
 function getSessionSecret() {
-  return (
-    process.env.ADMIN_SESSION_SECRET ||
-    process.env.SITE_LOCK_SESSION_SECRET ||
-    process.env.APPWRITE_API_KEY ||
-    ""
-  );
+  return process.env.ADMIN_SESSION_SECRET || "";
 }
 
 function signTimestamp(timestamp: string) {
@@ -27,8 +23,9 @@ export function createAdminSessionToken() {
 }
 
 export function isValidAdminSessionToken(token?: string | null) {
-  if (!token) return false;
-  const [timestamp, suppliedSignature] = token.split(".");
+  if (!token || token.length > 2048) return false;
+  const [timestamp, suppliedSignature, extra] = token.split(".");
+  if (extra || !/^[a-f0-9]{64}$/.test(suppliedSignature || "")) return false;
   if (!timestamp || !suppliedSignature) return false;
 
   const issuedAt = Number(timestamp);
@@ -51,12 +48,13 @@ function readCookie(request: Request, name: string) {
   const cookieHeader = request.headers.get("cookie") || "";
   for (const item of cookieHeader.split(";")) {
     const [key, ...parts] = item.trim().split("=");
-    if (key === name) return decodeURIComponent(parts.join("="));
+    if (key === name) { try { return decodeURIComponent(parts.join("=")); } catch { return null; } }
   }
   return null;
 }
 
 export function isAdminRequest(request: Request) {
+  if (!isSafeAdminMutation(request)) return false;
   return isValidAdminSessionToken(readCookie(request, ADMIN_SESSION_COOKIE));
 }
 
